@@ -12,11 +12,13 @@ const fr=s=>{const d=pd(s);return d.getDate()+' '+MOIS[d.getMonth()].slice(0,4)+
 const tm=h=>{const[a,b]=(h||'0:0').split(':').map(Number);return a*60+(b||0)},hm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(Math.round(m%60)).padStart(2,'0');
 const CATS={Études:'var(--teal)',Stage:'var(--brick)',Sport:'#e08a2c',Perso:'#9b7fd1',RDV:'#c9a21a',Projet:'#3f9d7a'};
 const PT=['Cours','Stage','Partiels','Vacances','Autre'];
+
 /* ---------- données & persistance durable ---------- */
 const DEF=()=>({v:1,name:'Naw',theme:'rose',set:{sleep:8,water:1.5,steps:8000},
  missions:[['Boire mon objectif d’eau',15],['Dormir au moins 7 h',30],['Bloc d’étude / révisions',30],['Sport ou marche',30],['Lire 1 article scientifique',20],['Skincare matin / soir',10],['Mettre à jour mon cockpit (5 min)',10]].map(([t,xp])=>({id:uid(),t,xp})),
- goals:[['Major de promo — valider mes semestres','Études',0,100,'%'],['Articles scientifiques lus','Science',0,52,'art.'],['Séances de sport','Corps',0,120,'séances'],['Épargne 2027 (à ajuster)','Budget',0,1000,'€']].map(([t,cat,cur,target,unit])=>({id:uid(),t,cat,cur,target,unit})),
+ goals:[['Major de promo — valider mes semestres','Études',0,100,'%'],['Articles scientifiques lus','Science',0,52,'art.'],['Séances de sport','Corps',0,120,'séances'],['Épargne 2027 (à ajuster)','Budget',0,1000,'€']].map(([t,cat,cur,target,unit])=>({t,cat,cur,target,unit})).map(g=>({id:uid(),...g})),
  events:[],periods:[],dreams:[],notes:[],money:[],days:{}});
+
 let D;try{D=JSON.parse(localStorage.getItem(P+KEY))||{}}catch(e){D={}}
 if(!D.v)D=DEF();{const f=DEF();for(const k in f)if(D[k]==null)D[k]=f[k];D.set={...f.set,...D.set}}
 function idbO(cb){try{const r=indexedDB.open('cockpit2027',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>cb(r.result);r.onerror=()=>cb(null)}catch(e){cb(null)}}
@@ -24,6 +26,7 @@ const idbSet=v=>idbO(db=>{if(db)try{db.transaction('s','readwrite').objectStore(
 const idbGet=cb=>idbO(db=>{if(!db)return cb();try{const g=db.transaction('s').objectStore('s').get(P+'D');g.onsuccess=()=>cb(g.result);g.onerror=()=>cb()}catch(e){cb()}});
 function save(){D._saved=Date.now();const s=JSON.stringify(D);try{localStorage.setItem(P+KEY,s)}catch(e){toast('⚠️ Stockage plein : exporte tes données')}idbSet(s)}
 function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2200)}
+
 /* ---------- calculs ---------- */
 const dg=d=>D.days[d]||{m:{}},dw=d=>D.days[d]||(D.days[d]={m:{}});
 const xpDay=d=>Object.values(dg(d).m).reduce((a,b)=>a+b,0);
@@ -32,6 +35,7 @@ function health(d){const x=dg(d),s=D.set,p=[];if(x.sleep)p.push(Math.min(1,x.sle
 function yearPct(){const n=new Date(),a=new Date(YR,0,1),b=new Date(YR+1,0,1);if(n<a)return{p:0,t:'J-'+Math.ceil((a-n)/864e5)+' avant '+YR};if(n>=b)return{p:100,t:YR+' terminée'};return{p:Math.round((n-a)/(b-a)*100),t:'Jour '+(Math.floor((n-a)/864e5)+1)+' / 365'}}
 function ring(p,sz=64,txt){p=Math.max(0,Math.min(1,p));const r=sz/2-6,C=2*Math.PI*r;return`<svg width="${sz}" height="${sz}" viewBox="0 0 ${sz} ${sz}"><circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="var(--paper-line)" stroke-width="6"/><circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="var(--teal)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${C*p} ${C}" transform="rotate(-90 ${sz/2} ${sz/2})"/><text x="50%" y="53%" text-anchor="middle" dominant-baseline="middle" font-size="${sz/4.2}" font-weight="700" fill="currentColor">${txt??Math.round(p*100)+'%'}</text></svg>`}
 function arch(p){const h=p==null?0:p;return`<svg class="arch" width="150" height="190" viewBox="0 0 150 190"><defs><clipPath id="ac"><path d="M15 185V70a60 60 0 0 1 120 0v115z"/></clipPath></defs><path d="M15 185V70a60 60 0 0 1 120 0v115z" fill="var(--bg)" stroke="var(--paper-line)" stroke-width="2"/><rect x="0" y="${185-h*1.7}" width="150" height="${h*1.7}" fill="var(--teal)" opacity=".35" clip-path="url(#ac)"/><text x="75" y="105" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-weight="700" font-size="38" fill="var(--ink)">${p==null?'—':p+'%'}</text><text x="75" y="128" text-anchor="middle" font-size="11" fill="var(--ink-soft)">score santé</text></svg>`}
+
 /* ---------- formulaire modal générique ---------- */
 function form(title,fields,v,onOk,onDel){const o=document.createElement('div');o.className='ov';
  o.innerHTML=`<div class="md"><h3>${esc(title)}</h3>${fields.map(([k,l,t,opt])=>`<label>${l}</label>`+(t=='a'?`<textarea name="${k}">${esc(v[k])}</textarea>`:t=='s'?`<select name="${k}">${opt.map(x=>`<option${x==v[k]?' selected':''}>${esc(x)}</option>`).join('')}</select>`:`<input name="${k}" type="${t=='d'?'date':t=='n'?'number':t=='h'?'time':'text'}" step="any" value="${esc(v[k])}">`)).join('')}<div class="row"><button class="btn pri" data-ok>Enregistrer</button>${onDel?'<button class="btn ghost" data-del>Supprimer</button>':''}<span class="sp"></span><button class="btn ghost" data-no>Annuler</button></div></div>`;
@@ -48,13 +52,15 @@ const FS={
 const NEW={goals:()=>({cat:'Études',cur:0,target:100,unit:''}),events:()=>({d:today(),s:'09:00',e:'10:00',cat:'Études'}),periods:()=>({type:'Cours',from:today(),to:today()}),dreams:()=>({st:'Rêve',cost:0}),notes:()=>({d:today()}),money:()=>({d:today(),type:'Dépense'}),missions:()=>({xp:10})};
 function edit(k,id,pre){const L=D[k],it=id?L.find(x=>x.id==id):null,v=it||{...NEW[k](),...pre};
  form((it?'Modifier':'Ajouter')+' — '+({goals:'objectif',events:'événement',periods:'période',dreams:'rêve',notes:'note',money:'mouvement',missions:'mission'})[k],FS[k],v,r=>{if(it)Object.assign(it,r);else L.unshift({id:uid(),...v,...r})},it?()=>{D[k]=L.filter(x=>x.id!=id)}:null)}
+
 /* ---------- état d'affichage ---------- */
 const TABS=[['cockpit','Cockpit'],['objectifs','Objectifs'],['semaine','Semaine'],['annee','Année'],['corps','Corps'],['budget','Budget'],['reves','Rêves'],['notes','Notes'],['reglages','Réglages']];
 let view=location.hash.slice(1)||'cockpit';if(!TABS.some(t=>t[0]==view))view='cockpit';
 const mon=s=>{const d=pd(s);return add(s,-((d.getDay()+6)%7))};
 let wk=mon(today()),bm=today().slice(0,7),cd=today(),q='';
+
 /* ---------- vues ---------- */
-function life(){try{const L=JSON.parse(localStorage.getItem(P+'majorpromo_v3')||'null');if(!L)return null;const f=L.finance||[],sm=t=>f.filter(x=>x.type==t).reduce((a,x)=>a+num(x.mt),0);return{solde:sm('Revenu')+sm('Épargne')+sm('Investissement')-sm('Dépense')-sm('Formation/compétences'),preuves:(L.passerelle||[]).length,stages:(L.stages||[]).length}}catch(e){return null}}
+function life(){try{const L=JSON.parse(localStorage.getItem('test:majorpromo_v3')||'null');if(!L)return null;const f=L.finance||[],sm=t=>f.filter(x=>x.type==t).reduce((a,x)=>a+num(x.mt),0);return{solde:sm('Revenu')+sm('Épargne')+sm('Investissement')-sm('Dépense')-sm('Formation/compétences'),preuves:(L.passerelle||[]).length,stages:(L.stages||[]).length}}catch(e){return null}}
 function vCockpit(){const st=stats(),y=yearPct(),t=today(),x=dg(t),done=D.missions.filter(m=>x.m[m.id]).length,h=health(t),lf=life();
  const old=!D._exp||Date.now()-D._exp>6048e5;
  const evs=D.events.filter(e=>e.d>=t).sort((a,b)=>(a.d+a.s).localeCompare(b.d+b.s)).slice(0,4);
@@ -105,11 +111,21 @@ function vReglages(){const E=eco();return`<div class="grid c2"><div class="card"
  <div class="card"><div class="row"><h2>Missions quotidiennes</h2><span class="sp"></span><button class="chip" data-a="new" data-k="missions">+</button></div>${D.missions.map(m=>`<div class="ms" data-a="edit" data-k="missions" data-id="${m.id}"><span class="sp">${esc(m.t)}</span><span class="xp">+${m.xp}</span></div>`).join('')}</div>
  <div class="card"><h2>Données</h2><p class="m" id="pinfo"></p><div class="row"><button class="btn pri" data-a="export">📤 Exporter</button><label class="btn" style="margin:0">📥 Importer<input type="file" accept=".json" data-imp hidden></label><button class="btn ghost" data-a="reset">Tout effacer</button></div><p class="m">Les données restent sur cet appareil (copie de secours automatique dans le navigateur). Exporte chaque semaine : c’est ta vraie sauvegarde.</p></div></div>
  <div class="card" style="margin-top:12px"><h2>Écosystème</h2>${E}</div>`}
+
 /* ---------- DA ---------- */
 const THEMES=['rose','vinyle','nuit','mosaique','orchidee','bulles','chrome','bornwin','cherry','snoopy','kitty','dahlia','orbe','vitrail','craie','chatetoile','fleurpop','ascii','doree','fractale','minidisc','msn'];
 function applyTheme(){document.documentElement.dataset.theme=D.theme}
+
 /* ---------- écosystème (partage avec Routine / Multi-DA / LIFE-PROJECT) ---------- */
-function eco(){const T=P?1:0,A=[['⏱️','Routine','/TEST-ROUTINE-TEST/','routine:v1'],['📚','Multi-DA','/TEST-MULTI-DA-TEST/','courses'],['🎯','LIFE-PROJECT','/TEST-LIFEPROJECT-TEST/','majorpromo_v3'],['🗓️','Cockpit 2027',location.pathname,KEY]]; return A.map(a=>`<a class="eco" href="${a[0]=='🗓️'?'#':location.origin+a[2]}"><span>${a[0]}</span><b>${a[1]}</b><em>${a[0]=='🗓️'?'ici':localStorage.getItem(P+a[3])!==null?'connecté':'non détecté'}</em></a>`).join('')+'<p class="m">Les apps partagent les données du même navigateur (pas entre appareils). Le cockpit lit ton capital et tes preuves LIFE-PROJECT quand il est présent.</p>'}
+function eco(){
+ const A=[
+  ['⏱️','Routine','/TEST-ROUTINE-TEST/','routine:v1'],
+  ['📚','Multi-DA','/TEST-MULTI-DA-TEST/','courses'],
+  ['🎯','LIFE-PROJECT','/TEST-LIFEPROJECT-TEST/','majorpromo_v3'],
+  ['🗓️','Cockpit 2027',location.pathname,KEY]
+ ];
+ return A.map(a=>`<a class="eco" href="${a[0]=='🗓️'?'#':location.origin+a[2]}"><span>${a[0]}</span><b>${a[1]}</b><em>${a[0]=='🗓️'?'ici':localStorage.getItem('test:'+a[3])!==null?'connecté':'non détecté'}</em></a>`).join('')+'<p class="m">Les apps partagent les données du même navigateur (pas entre appareils). Le cockpit lit ton capital et tes preuves LIFE-PROJECT quand il est présent.</p>'}
+
 /* ---------- rendu ---------- */
 const V={cockpit:vCockpit,objectifs:vObjectifs,semaine:vSemaine,annee:vAnnee,corps:vCorps,budget:vBudget,reves:vReves,notes:vNotes,reglages:vReglages};
 function render(){applyTheme();$('#nav').innerHTML=TABS.map(([k,l])=>`<button class="${k==view?'on':''}" data-a="tab" data-v="${k}">${l}</button>`).join('');const sc=$('#nav .on');
@@ -120,6 +136,7 @@ let THEME_PREV={};
 (function(){const r=[...document.styleSheets].flatMap(s=>{try{return[...s.cssRules]}catch(e){return[]}});r.forEach(x=>{const m=/data-theme="?([a-z]+)"?/.exec(x.selectorText||'');if(m&&x.style)THEME_PREV[m[1]]=[x.style.getPropertyValue('--bg'),x.style.getPropertyValue('--teal'),x.style.getPropertyValue('--amber')]})})();
 function pinfo(){const e=$('#pinfo');if(!e)return;(navigator.storage&&navigator.storage.persisted?navigator.storage.persisted():Promise.resolve(false)).then(v=>{e.innerHTML='Dernier enregistrement : '+(D._saved?new Date(D._saved).toLocaleString('fr-FR'):'—')+' · Stockage protégé : '+(v?'oui ✅':'non')+' · Dernier export : '+(D._exp?new Date(D._exp).toLocaleDateString('fr-FR'):'jamais')})}
 function exportD(){D._exp=Date.now();save();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:'application/json'}));a.download='cockpit-2027-'+today()+'.json';a.click();render()}
+
 /* ---------- actions ---------- */
 const A={
  tab:d=>{view=d.v;location.hash=view;render();scrollTo(0,0)},
@@ -144,6 +161,7 @@ document.addEventListener('change',e=>{const t=e.target;
  else if(t.dataset.imp!=null&&t.files[0]){const r=new FileReader();r.onload=()=>{try{const p=JSON.parse(r.result);if(!p||!p.v||!Array.isArray(p.goals))throw 0;D=p;save();render();toast('Import réussi')}catch(x){alert('Fichier invalide : exporte-le depuis Cockpit 2027.')}};r.readAsText(t.files[0])}});
 document.addEventListener('input',e=>{if(e.target.id=='q'){q=e.target.value;$('#nl').innerHTML=nl(D.notes.filter(n=>(n.t+' '+n.x).toLowerCase().includes(q.toLowerCase())).sort((a,b)=>b.d.localeCompare(a.d)))}});
 function pickImg(f){const img=new Image,r=new FileReader;r.onload=()=>{img.onload=()=>{const k=Math.min(1,420/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);pendingImg=c.toDataURL('image/jpeg',.7);toast('Image prête : touche le rêve à illustrer');view='reves';render();$$('.dream').forEach(d=>d.addEventListener('click',function h(ev){if(!pendingImg)return;ev.stopPropagation();const it=D.dreams.find(x=>x.id==d.dataset.id);if(it){it.img=pendingImg;pendingImg=null;save();render()}},{capture:true,once:true}))};img.src=r.result};r.readAsDataURL(f)}
+
 /* ---------- démarrage ---------- */
 if(!localStorage.getItem(P+KEY))idbGet(v=>{if(v){try{const p=JSON.parse(v);if(p.v){D=p;render()}}catch(e){}}});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
