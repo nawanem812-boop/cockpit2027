@@ -14,8 +14,8 @@ Un dépôt dont le nom contient « test » utilise des données séparées (pré
 - Pas de notifications : l'app n'en a pas besoin.
 
 ## Écosystème
-Le cockpit apparaît dans la boussole 🧭 avec Routine, Multi-DA et LIFE-PROJECT (même navigateur). S'il détecte LIFE-PROJECT, il affiche ton capital et tes preuves passerelle (lecture seule).
-Les chemins attendus sont `/Routine/`, `/Multi-DA/`, `/LIFE-PROJECT-LASR/` (ou les versions TEST). Modifie la fonction `eco()` de app.js si tes dépôts ont d'autres noms.
+Le cockpit apparaît dans la boussole 🧭 avec Routine, Programme Major de Promo (Multi-DA) et LIFE-PROJECT (même navigateur). S'il détecte LIFE-PROJECT, il affiche ton capital et tes preuves passerelle (lecture seule).
+Dans Réglages → Écosystème, choisis les apps reliées : **Test** (TEST-ROUTINE-TEST, TEST-MULTI-DA-TEST, TEST-LIFEPROJECT-TEST) ou **Production** (Routine, Multi-DA, LIFE-PROJECT-LASR), et change l'adresse de chaque app si ton dépôt porte un autre nom (ex. `ma-journ-e-DA-test`). Aucun fichier à modifier.
 
 ## Personnaliser
 - DA : Réglages → 22 thèmes repris de Multi-DA.
