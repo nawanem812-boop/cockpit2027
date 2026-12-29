@@ -12,13 +12,11 @@ const fr=s=>{const d=pd(s);return d.getDate()+' '+MOIS[d.getMonth()].slice(0,4)+
 const tm=h=>{const[a,b]=(h||'0:0').split(':').map(Number);return a*60+(b||0)},hm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(Math.round(m%60)).padStart(2,'0');
 const CATS={Études:'var(--teal)',Stage:'var(--brick)',Sport:'#e08a2c',Perso:'#9b7fd1',RDV:'#c9a21a',Projet:'#3f9d7a'};
 const PT=['Cours','Stage','Partiels','Vacances','Autre'];
-
 /* ---------- données & persistance durable ---------- */
 const DEF=()=>({v:1,name:'Naw',theme:'rose',set:{sleep:8,water:1.5,steps:8000},
  missions:[['Boire mon objectif d’eau',15],['Dormir au moins 7 h',30],['Bloc d’étude / révisions',30],['Sport ou marche',30],['Lire 1 article scientifique',20],['Skincare matin / soir',10],['Mettre à jour mon cockpit (5 min)',10]].map(([t,xp])=>({id:uid(),t,xp})),
- goals:[['Major de promo — valider mes semestres','Études',0,100,'%'],['Articles scientifiques lus','Science',0,52,'art.'],['Séances de sport','Corps',0,120,'séances'],['Épargne 2027 (à ajuster)','Budget',0,1000,'€']].map(([t,cat,cur,target,unit])=>({t,cat,cur,target,unit})).map(g=>({id:uid(),...g})),
+ goals:[['Major de promo — valider mes semestres','Études',0,100,'%'],['Articles scientifiques lus','Science',0,52,'art.'],['Séances de sport','Corps',0,120,'séances'],['Épargne 2027 (à ajuster)','Budget',0,1000,'€']].map(([t,cat,cur,target,unit])=>({id:uid(),t,cat,cur,target,unit})),
  events:[],periods:[],dreams:[],notes:[],money:[],days:{}});
-
 let D;try{D=JSON.parse(localStorage.getItem(P+KEY))||{}}catch(e){D={}}
 if(!D.v)D=DEF();{const f=DEF();for(const k in f)if(D[k]==null)D[k]=f[k];D.set={...f.set,...D.set}}
 function idbO(cb){try{const r=indexedDB.open('cockpit2027',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>cb(r.result);r.onerror=()=>cb(null)}catch(e){cb(null)}}
@@ -26,7 +24,6 @@ const idbSet=v=>idbO(db=>{if(db)try{db.transaction('s','readwrite').objectStore(
 const idbGet=cb=>idbO(db=>{if(!db)return cb();try{const g=db.transaction('s').objectStore('s').get(P+'D');g.onsuccess=()=>cb(g.result);g.onerror=()=>cb()}catch(e){cb()}});
 function save(){D._saved=Date.now();const s=JSON.stringify(D);try{localStorage.setItem(P+KEY,s)}catch(e){toast('⚠️ Stockage plein : exporte tes données')}idbSet(s)}
 function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),2200)}
-
 /* ---------- calculs ---------- */
 const dg=d=>D.days[d]||{m:{}},dw=d=>D.days[d]||(D.days[d]={m:{}});
 const xpDay=d=>Object.values(dg(d).m).reduce((a,b)=>a+b,0);
@@ -35,7 +32,6 @@ function health(d){const x=dg(d),s=D.set,p=[];if(x.sleep)p.push(Math.min(1,x.sle
 function yearPct(){const n=new Date(),a=new Date(YR,0,1),b=new Date(YR+1,0,1);if(n<a)return{p:0,t:'J-'+Math.ceil((a-n)/864e5)+' avant '+YR};if(n>=b)return{p:100,t:YR+' terminée'};return{p:Math.round((n-a)/(b-a)*100),t:'Jour '+(Math.floor((n-a)/864e5)+1)+' / 365'}}
 function ring(p,sz=64,txt){p=Math.max(0,Math.min(1,p));const r=sz/2-6,C=2*Math.PI*r;return`<svg width="${sz}" height="${sz}" viewBox="0 0 ${sz} ${sz}"><circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="var(--paper-line)" stroke-width="6"/><circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="var(--teal)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${C*p} ${C}" transform="rotate(-90 ${sz/2} ${sz/2})"/><text x="50%" y="53%" text-anchor="middle" dominant-baseline="middle" font-size="${sz/4.2}" font-weight="700" fill="currentColor">${txt??Math.round(p*100)+'%'}</text></svg>`}
 function arch(p){const h=p==null?0:p;return`<svg class="arch" width="150" height="190" viewBox="0 0 150 190"><defs><clipPath id="ac"><path d="M15 185V70a60 60 0 0 1 120 0v115z"/></clipPath></defs><path d="M15 185V70a60 60 0 0 1 120 0v115z" fill="var(--bg)" stroke="var(--paper-line)" stroke-width="2"/><rect x="0" y="${185-h*1.7}" width="150" height="${h*1.7}" fill="var(--teal)" opacity=".35" clip-path="url(#ac)"/><text x="75" y="105" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-weight="700" font-size="38" fill="var(--ink)">${p==null?'—':p+'%'}</text><text x="75" y="128" text-anchor="middle" font-size="11" fill="var(--ink-soft)">score santé</text></svg>`}
-
 /* ---------- formulaire modal générique ---------- */
 function form(title,fields,v,onOk,onDel){const o=document.createElement('div');o.className='ov';
  o.innerHTML=`<div class="md"><h3>${esc(title)}</h3>${fields.map(([k,l,t,opt])=>`<label>${l}</label>`+(t=='a'?`<textarea name="${k}">${esc(v[k])}</textarea>`:t=='s'?`<select name="${k}">${opt.map(x=>`<option${x==v[k]?' selected':''}>${esc(x)}</option>`).join('')}</select>`:`<input name="${k}" type="${t=='d'?'date':t=='n'?'number':t=='h'?'time':'text'}" step="any" value="${esc(v[k])}">`)).join('')}<div class="row"><button class="btn pri" data-ok>Enregistrer</button>${onDel?'<button class="btn ghost" data-del>Supprimer</button>':''}<span class="sp"></span><button class="btn ghost" data-no>Annuler</button></div></div>`;
@@ -52,15 +48,13 @@ const FS={
 const NEW={goals:()=>({cat:'Études',cur:0,target:100,unit:''}),events:()=>({d:today(),s:'09:00',e:'10:00',cat:'Études'}),periods:()=>({type:'Cours',from:today(),to:today()}),dreams:()=>({st:'Rêve',cost:0}),notes:()=>({d:today()}),money:()=>({d:today(),type:'Dépense'}),missions:()=>({xp:10})};
 function edit(k,id,pre){const L=D[k],it=id?L.find(x=>x.id==id):null,v=it||{...NEW[k](),...pre};
  form((it?'Modifier':'Ajouter')+' — '+({goals:'objectif',events:'événement',periods:'période',dreams:'rêve',notes:'note',money:'mouvement',missions:'mission'})[k],FS[k],v,r=>{if(it)Object.assign(it,r);else L.unshift({id:uid(),...v,...r})},it?()=>{D[k]=L.filter(x=>x.id!=id)}:null)}
-
 /* ---------- état d'affichage ---------- */
 const TABS=[['cockpit','Cockpit'],['objectifs','Objectifs'],['semaine','Semaine'],['annee','Année'],['corps','Corps'],['budget','Budget'],['reves','Rêves'],['notes','Notes'],['reglages','Réglages']];
 let view=location.hash.slice(1)||'cockpit';if(!TABS.some(t=>t[0]==view))view='cockpit';
 const mon=s=>{const d=pd(s);return add(s,-((d.getDay()+6)%7))};
-let wk=mon(today()),bm=today().slice(0,7),cd=today(),q='';
-
+let wk=mon(today()),bm=today().slice(0,7),cd=today(),q='',ay=YR,amode='sco';
 /* ---------- vues ---------- */
-function life(){try{const L=JSON.parse(localStorage.getItem('test:majorpromo_v3')||'null');if(!L)return null;const f=L.finance||[],sm=t=>f.filter(x=>x.type==t).reduce((a,x)=>a+num(x.mt),0);return{solde:sm('Revenu')+sm('Épargne')+sm('Investissement')-sm('Dépense')-sm('Formation/compétences'),preuves:(L.passerelle||[]).length,stages:(L.stages||[]).length}}catch(e){return null}}
+function life(){try{const L=JSON.parse(localStorage.getItem(P+'majorpromo_v3')||'null');if(!L)return null;const f=L.finance||[],sm=t=>f.filter(x=>x.type==t).reduce((a,x)=>a+num(x.mt),0);return{solde:sm('Revenu')+sm('Épargne')+sm('Investissement')-sm('Dépense')-sm('Formation/compétences'),preuves:(L.passerelle||[]).length,stages:(L.stages||[]).length}}catch(e){return null}}
 function vCockpit(){const st=stats(),y=yearPct(),t=today(),x=dg(t),done=D.missions.filter(m=>x.m[m.id]).length,h=health(t),lf=life();
  const old=!D._exp||Date.now()-D._exp>6048e5;
  const evs=D.events.filter(e=>e.d>=t).sort((a,b)=>(a.d+a.s).localeCompare(b.d+b.s)).slice(0,4);
@@ -81,12 +75,15 @@ function vSemaine(){const days=[...Array(7)].map((_,i)=>add(wk,i));
  let h=`<div class="row" style="margin-bottom:8px"><button class="chip" data-a="wk" data-n="-7">‹</button><b class="serif">${fr(days[0])} – ${fr(days[6])}</b><button class="chip" data-a="wk" data-n="7">›</button><button class="chip" data-a="wk" data-n="0">Cette semaine</button><span class="sp"></span><button class="btn pri" data-a="new" data-k="events">+ Événement</button></div><div class="wk"><div><div class="dh"></div>${[...Array(16)].map((_,i)=>`<div style="height:36px;font-size:10px;color:var(--ink-soft);text-align:right;padding-right:4px">${7+i}h</div>`).join('')}</div>`;
  days.forEach((d,i)=>{const ev=D.events.filter(e=>e.d==d).sort((a,b)=>tm(a.s)-tm(b.s)),lanes=[];ev.forEach(e=>{let l=0;while(lanes[l]>tm(e.s))l++;lanes[l]=tm(e.e);e.l=l});const n=Math.max(1,lanes.length);
   const nw=new Date(),isT=d==today()&&nw.getHours()>=7&&nw.getHours()<23;
-  h+=`<div><div class="dh${d==today()?' tod':''}">${JOURS[i]} ${pd(d).getDate()}</div><div class="dg" data-a="slot" data-d="${d}">${ev.map(e=>{const a=Math.max(0,tm(e.s)-420),b=Math.max(a+30,tm(e.e)-420);return`<div class="ev" data-a="edit" data-k="events" data-id="${e.id}" style="top:${a*.6}px;height:${(b-a)*.6}px;left:${e.l*100/n}%;width:calc(${100/n}% - 2px);background:${CATS[e.cat]||'var(--teal)'}">${esc(e.t)}<br><small>${e.s}</small></div>`}).join('')}${isT?`<div class="nowl" style="top:${(nw.getHours()*60+nw.getMinutes()-420)*.6}px"></div>`:''}</div></div>`});
- return h+`</div><p class="m">Touche une plage vide pour ajouter, un événement pour le modifier. ${Object.entries(CATS).map(([k,c])=>`<span style="color:${c}">● ${k}</span>`).join(' ')}</p>`}
+  const ps=D.periods.filter(p=>p.from<=d&&d<=p.to);
+  h+=`<div><div class="dh${d==today()?' tod':''}"><div>${JOURS[i]} ${pd(d).getDate()}</div>${ps.slice(0,2).map(p=>`<span class="pp p-${p.type}" data-a="edit" data-k="periods" data-id="${p.id}" title="${esc(p.t)} (${p.type})">${esc(p.t)}</span>`).join('')}${ps.length>2?`<span class="m" style="font-size:9px">+${ps.length-2}</span>`:''}</div><div class="dg" data-a="slot" data-d="${d}">${ps[0]?`<div class="pb p-${ps[0].type}"></div>`:''}${ev.map(e=>{const a=Math.max(0,tm(e.s)-420),b=Math.max(a+30,tm(e.e)-420);return`<div class="ev" data-a="edit" data-k="events" data-id="${e.id}" style="top:${a*.6}px;height:${(b-a)*.6}px;left:${e.l*100/n}%;width:calc(${100/n}% - 2px);background:${CATS[e.cat]||'var(--teal)'}">${esc(e.t)}<br><small>${e.s}</small></div>`}).join('')}${isT?`<div class="nowl" style="top:${(nw.getHours()*60+nw.getMinutes()-420)*.6}px"></div>`:''}</div></div>`});
+ const wp=D.periods.filter(p=>p.from<=days[6]&&p.to>=days[0]);
+ return (wp.length?`<div class="row" style="margin-bottom:8px">${wp.map(p=>`<span class="chip p-${p.type}" data-a="edit" data-k="periods" data-id="${p.id}">${p.type} · ${esc(p.t)} (${fr(p.from)} → ${fr(p.to)})</span>`).join('')}</div>`:'<p class="m">Ajoute tes périodes (cours, stage, partiels…) dans l’onglet Année : elles apparaîtront ici.</p>')+h+`</div><p class="m">Touche une plage vide pour ajouter, un événement pour le modifier. ${Object.entries(CATS).map(([k,c])=>`<span style="color:${c}">● ${k}</span>`).join(' ')}</p>`}
 function perOf(d){return D.periods.find(p=>p.from<=d&&d<=p.to)}
-function vAnnee(){const ev=new Set(D.events.map(e=>e.d));let h=`<div class="row"><h2>Année ${YR}</h2><span class="sp"></span><button class="btn pri" data-a="new" data-k="periods">+ Période</button></div><p class="m">${PT.map(p=>`<span class="p-${p}" style="padding:1px 8px;border-radius:8px">${p}</span>`).join(' ')} — ajoute tes périodes (cours, stages, partiels…) pour voir l’année d’un coup d’œil.</p><div class="yr">`;
- for(let m=0;m<12;m++){const f=new Date(YR,m,1),off=(f.getDay()+6)%7,nd=new Date(YR,m+1,0).getDate();h+=`<div class="mo"><h3>${MOIS[m]}</h3><div class="cal">${JOURS.map(j=>`<b>${j[0]}</b>`).join('')}${'<span></span>'.repeat(off)}${[...Array(nd)].map((_,i)=>{const d=ymd(new Date(YR,m,i+1)),p=perOf(d);return`<button class="${p?'p-'+p.type:''}${ev.has(d)?' ev1':''}${d==today()?' tod':''}" data-a="new" data-k="events" data-d="${d}">${i+1}</button>`}).join('')}</div></div>`}
- return h+`</div><h3 style="margin-top:14px">Périodes</h3>`+(D.periods.slice().sort((a,b)=>a.from.localeCompare(b.from)).map(p=>`<div class="card ms" data-a="edit" data-k="periods" data-id="${p.id}"><span class="sp"><b>${esc(p.t)}</b><div class="m">${fr(p.from)} → ${fr(p.to)}</div></span><span class="p-${p.type}" style="padding:2px 9px;border-radius:9px">${p.type}</span></div>`).join('')||'<p class="m">Aucune période.</p>')}
+function vAnnee(){const ev=new Set(D.events.map(e=>e.d));const MS=[...Array(12)].map((_,i)=>amode=='civ'?[ay,i]:[ay-1+((8+i)>11?1:0),(8+i)%12]),r0=ymd(new Date(MS[0][0],MS[0][1],1)),r1=ymd(new Date(MS[11][0],MS[11][1]+1,0)),out=D.periods.filter(p=>p.to<r0||p.from>r1).length;
+ let h=`<div class="row"><button class="chip" data-a="ay" data-n="-1">‹</button><h2>${amode=='civ'?'Année '+ay:'Année scolaire '+(ay-1)+'–'+ay}</h2><button class="chip" data-a="ay" data-n="1">›</button><button class="chip" data-a="amode">${amode=='civ'?'Voir sept. → août':'Voir janv. → déc.'}</button><span class="sp"></span><button class="btn pri" data-a="new" data-k="periods">+ Période</button></div><p class="m">${PT.map(p=>`<span class="p-${p}" style="padding:1px 8px;border-radius:8px">${p}</span>`).join(' ')} — ajoute tes périodes (cours, stages, partiels…) pour voir l’année d’un coup d’œil.${out?` <b>${out} période(s) hors de cette vue</b> : change d’année avec ‹ ›.`:''}</p><div class="yr">`;
+ for(const[yy,m]of MS){const f=new Date(yy,m,1),off=(f.getDay()+6)%7,nd=new Date(yy,m+1,0).getDate();h+=`<div class="mo"><h3>${MOIS[m]} ${yy}</h3><div class="cal">${JOURS.map(j=>`<b>${j[0]}</b>`).join('')}${'<span></span>'.repeat(off)}${[...Array(nd)].map((_,i)=>{const d=ymd(new Date(yy,m,i+1)),p=perOf(d);return`<button class="${p?'p-'+p.type:''}${ev.has(d)?' ev1':''}${d==today()?' tod':''}" data-a="new" data-k="events" data-d="${d}">${i+1}</button>`}).join('')}</div></div>`}
+ return h+`</div><h3 style="margin-top:14px">Périodes</h3>`+(D.periods.slice().sort((a,b)=>a.from.localeCompare(b.from)).map(p=>`<div class="card ms" data-a="edit" data-k="periods" data-id="${p.id}"><span class="sp"><b>${esc(p.t)}</b><div class="m">${fr(p.from)} ${p.from.slice(0,4)} → ${fr(p.to)} ${p.to.slice(0,4)}</div></span><span class="p-${p.type}" style="padding:2px 9px;border-radius:9px">${p.type}</span></div>`).join('')||'<p class="m">Aucune période.</p>')}
 function vCorps(){const x=dg(cd),s=D.set,h=health(cd);
  const bars=(k,t,lab)=>{const v=[...Array(14)].map((_,i)=>num(dg(add(cd,i-13))[k]));const mx=Math.max(t,...v,1);return`<div class="m">${lab} · 14 jours</div><svg viewBox="0 0 280 60" width="100%">${v.map((a,i)=>`<rect x="${i*20+2}" y="${58-a/mx*54}" width="16" height="${a/mx*54}" rx="3" fill="${a>=t?'var(--teal)':'var(--amber)'}"/>`).join('')}<line x1="0" x2="280" y1="${58-t/mx*54}" y2="${58-t/mx*54}" stroke="var(--ink-soft)" stroke-dasharray="3"/></svg>`};
  return`<div class="row"><button class="chip" data-a="cd" data-n="-1">‹</button><b class="serif">${cd==today()?'Aujourd’hui':fr(cd)}</b><button class="chip" data-a="cd" data-n="1">›</button><span class="sp"></span><a class="chip" data-a="cd" data-n="0">Aujourd’hui</a></div>
@@ -111,21 +108,12 @@ function vReglages(){const E=eco();return`<div class="grid c2"><div class="card"
  <div class="card"><div class="row"><h2>Missions quotidiennes</h2><span class="sp"></span><button class="chip" data-a="new" data-k="missions">+</button></div>${D.missions.map(m=>`<div class="ms" data-a="edit" data-k="missions" data-id="${m.id}"><span class="sp">${esc(m.t)}</span><span class="xp">+${m.xp}</span></div>`).join('')}</div>
  <div class="card"><h2>Données</h2><p class="m" id="pinfo"></p><div class="row"><button class="btn pri" data-a="export">📤 Exporter</button><label class="btn" style="margin:0">📥 Importer<input type="file" accept=".json" data-imp hidden></label><button class="btn ghost" data-a="reset">Tout effacer</button></div><p class="m">Les données restent sur cet appareil (copie de secours automatique dans le navigateur). Exporte chaque semaine : c’est ta vraie sauvegarde.</p></div></div>
  <div class="card" style="margin-top:12px"><h2>Écosystème</h2>${E}</div>`}
-
 /* ---------- DA ---------- */
 const THEMES=['rose','vinyle','nuit','mosaique','orchidee','bulles','chrome','bornwin','cherry','snoopy','kitty','dahlia','orbe','vitrail','craie','chatetoile','fleurpop','ascii','doree','fractale','minidisc','msn'];
 function applyTheme(){document.documentElement.dataset.theme=D.theme}
-
 /* ---------- écosystème (partage avec Routine / Multi-DA / LIFE-PROJECT) ---------- */
-function eco(){
- const A=[
-  ['⏱️','Routine','/TEST-ROUTINE-TEST/','routine:v1'],
-  ['📚','Multi-DA','/TEST-MULTI-DA-TEST/','courses'],
-  ['🎯','LIFE-PROJECT','/TEST-LIFEPROJECT-TEST/','majorpromo_v3'],
-  ['🗓️','Cockpit 2027',location.pathname,KEY]
- ];
- return A.map(a=>`<a class="eco" href="${a[0]=='🗓️'?'#':location.origin+a[2]}"><span>${a[0]}</span><b>${a[1]}</b><em>${a[0]=='🗓️'?'ici':localStorage.getItem('test:'+a[3])!==null?'connecté':'non détecté'}</em></a>`).join('')+'<p class="m">Les apps partagent les données du même navigateur (pas entre appareils). Le cockpit lit ton capital et tes preuves LIFE-PROJECT quand il est présent.</p>'}
-
+function eco(){const T=P?1:0,A=[['⏱️','Routine',T?'/TEST-ROUTINE-TEST/':'/Routine/','routine:v1'],['📚','Multi-DA',T?'/TEST-MULTI-DA-TEST/':'/Multi-DA/','courses'],['🎯','LIFE-PROJECT',T?'/TEST-LIFEPROJECT-TEST/':'/LIFE-PROJECT-LASR/','majorpromo_v3'],['🗓️','Cockpit 2027',location.pathname,KEY]];
+ return A.map(a=>`<a class="eco" href="${a[0]=='🗓️'?'#':location.origin+a[2]}"><span>${a[0]}</span><b>${a[1]}</b><em>${a[0]=='🗓️'?'ici':localStorage.getItem(P+a[3])!==null?'connecté':'non détecté'}</em></a>`).join('')+'<p class="m">Les apps partagent les données du même navigateur (pas entre appareils). Le cockpit lit ton capital et tes preuves LIFE-PROJECT quand il est présent.</p>'}
 /* ---------- rendu ---------- */
 const V={cockpit:vCockpit,objectifs:vObjectifs,semaine:vSemaine,annee:vAnnee,corps:vCorps,budget:vBudget,reves:vReves,notes:vNotes,reglages:vReglages};
 function render(){applyTheme();$('#nav').innerHTML=TABS.map(([k,l])=>`<button class="${k==view?'on':''}" data-a="tab" data-v="${k}">${l}</button>`).join('');const sc=$('#nav .on');
@@ -136,7 +124,6 @@ let THEME_PREV={};
 (function(){const r=[...document.styleSheets].flatMap(s=>{try{return[...s.cssRules]}catch(e){return[]}});r.forEach(x=>{const m=/data-theme="?([a-z]+)"?/.exec(x.selectorText||'');if(m&&x.style)THEME_PREV[m[1]]=[x.style.getPropertyValue('--bg'),x.style.getPropertyValue('--teal'),x.style.getPropertyValue('--amber')]})})();
 function pinfo(){const e=$('#pinfo');if(!e)return;(navigator.storage&&navigator.storage.persisted?navigator.storage.persisted():Promise.resolve(false)).then(v=>{e.innerHTML='Dernier enregistrement : '+(D._saved?new Date(D._saved).toLocaleString('fr-FR'):'—')+' · Stockage protégé : '+(v?'oui ✅':'non')+' · Dernier export : '+(D._exp?new Date(D._exp).toLocaleDateString('fr-FR'):'jamais')})}
 function exportD(){D._exp=Date.now();save();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:'application/json'}));a.download='cockpit-2027-'+today()+'.json';a.click();render()}
-
 /* ---------- actions ---------- */
 const A={
  tab:d=>{view=d.v;location.hash=view;render();scrollTo(0,0)},
@@ -146,6 +133,8 @@ const A={
  gp:d=>{const g=D.goals.find(g=>g.id==d.id);g.cur=Math.max(0,num(g.cur)+ +d.n);save();render()},
  wk:d=>{wk=+d.n?add(wk,+d.n):mon(today());render()},
  slot:(d,e)=>{const r=e.target.closest('.dg').getBoundingClientRect(),m=Math.round((420+(e.clientY-r.top)/.6)/30)*30;edit('events',null,{d:d.d,s:hm(m),e:hm(m+60)})},
+ ay:d=>{ay+=+d.n;render()},
+ amode:()=>{amode=amode=='civ'?'sco':'civ';render()},
  bm:d=>{const[y,m]=bm.split('-').map(Number),n=new Date(y,m-1+ +d.n,1);bm=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0');render()},
  cd:d=>{cd=+d.n?add(cd,+d.n):today();render()},
  bf:d=>{const x=dw(cd);x[d.k]=x[d.k]==d.v?null:+d.v;save();render()},
@@ -161,7 +150,6 @@ document.addEventListener('change',e=>{const t=e.target;
  else if(t.dataset.imp!=null&&t.files[0]){const r=new FileReader();r.onload=()=>{try{const p=JSON.parse(r.result);if(!p||!p.v||!Array.isArray(p.goals))throw 0;D=p;save();render();toast('Import réussi')}catch(x){alert('Fichier invalide : exporte-le depuis Cockpit 2027.')}};r.readAsText(t.files[0])}});
 document.addEventListener('input',e=>{if(e.target.id=='q'){q=e.target.value;$('#nl').innerHTML=nl(D.notes.filter(n=>(n.t+' '+n.x).toLowerCase().includes(q.toLowerCase())).sort((a,b)=>b.d.localeCompare(a.d)))}});
 function pickImg(f){const img=new Image,r=new FileReader;r.onload=()=>{img.onload=()=>{const k=Math.min(1,420/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);pendingImg=c.toDataURL('image/jpeg',.7);toast('Image prête : touche le rêve à illustrer');view='reves';render();$$('.dream').forEach(d=>d.addEventListener('click',function h(ev){if(!pendingImg)return;ev.stopPropagation();const it=D.dreams.find(x=>x.id==d.dataset.id);if(it){it.img=pendingImg;pendingImg=null;save();render()}},{capture:true,once:true}))};img.src=r.result};r.readAsDataURL(f)}
-
 /* ---------- démarrage ---------- */
 if(!localStorage.getItem(P+KEY))idbGet(v=>{if(v){try{const p=JSON.parse(v);if(p.v){D=p;render()}}catch(e){}}});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
