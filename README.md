@@ -17,6 +17,17 @@ Un dépôt dont le nom contient « test » utilise des données séparées (pré
 Le cockpit apparaît dans la boussole 🧭 avec Routine, Programme Major de Promo (Multi-DA) et LIFE-PROJECT (même navigateur). S'il détecte LIFE-PROJECT, il affiche ton capital et tes preuves passerelle (lecture seule).
 Dans Réglages → Écosystème, choisis les apps reliées : **Test** (TEST-ROUTINE-TEST, TEST-MULTI-DA-TEST, TEST-LIFEPROJECT-TEST) ou **Production** (Routine, Multi-DA, LIFE-PROJECT-LASR), et change l'adresse de chaque app si ton dépôt porte un autre nom (ex. `ma-journ-e-DA-test`). Aucun fichier à modifier.
 
+## Inspiré de Glow Year
+- **Saisie rapide** (barre en haut) : écris une phrase, elle va au bon endroit. Exemples : `dentiste vendredi 15h30` (semaine), `cours UE 2.1 demain 9h-11h`, `dépense 12 café`, `revenu 300 bourse`, `épargne 50`, `victoire : stage validé`, `note : idée de poster`, `rêve : voyage au Japon`. Sans date ni heure, c'est rangé dans le vidage de tête.
+- **Journée difficile** : chaque mission a une version facile (modifiable dans Réglages) qui compte moitié XP et garde ta série.
+- **Aujourd'hui** : trois choses, batterie, vidage de tête, minuteur focus, journal.
+- **Habitudes** : bracelet de perles du mois, tableau de la semaine, l'année en 52 carrés.
+- **Objectifs** : rythme attendu, courbe et retard/avance (échéance modifiable).
+- **Budget** : objectif d'épargne mensuel avec repère du rythme, répartition des dépenses.
+- **Année** : peindre les jours avec des marqueurs (repos, voyage…), remplir tous les dimanches, compteurs.
+- **Victoires** : pot des victoires + 12 médailles. **Bilan** : roue de la vie et bilan de semaine.
+- **Réglages** : panneaux en verre, animation d'accueil, objectif d'épargne.
+
 ## Personnaliser
 - DA : Réglages → 22 thèmes repris de Multi-DA.
 - Missions, objectifs, périodes (cours / stage / partiels / vacances), événements, rêves : tout est modifiable avec ✎ ou en touchant l'élément.
